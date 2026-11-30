@@ -9,6 +9,7 @@ Beam-search and natural language generation evaluation
 import math
 import json
 
+
 class TextProcessor:
     """
     Handle text tokenization, encoding and decoding.
@@ -192,12 +193,10 @@ class TextProcessor:
             return None
 
         decoded_corpus = self._decode(encoded_corpus)
-
         if decoded_corpus is None:
             return None
 
         decoded_text = self._postprocess_decoded_text(decoded_corpus)
-
         if decoded_text is None:
             return None
 
@@ -289,16 +288,11 @@ class TextProcessor:
                 symbols.append(" ")
             else:
                 symbols.append(sym)
-
         text = "".join(symbols)
-
         text = " ".join(text.split())
-
         if not text:
             return None
-
         text = text[0].upper() + text[1:]
-
         if not text.endswith("."):
             text += "."
 
@@ -333,7 +327,6 @@ class WordProcessor(TextProcessor):
             return None
 
         eow = self._end_of_word_token
-
         symbols = []
         for sym in text.lower():
             if sym == "'":
@@ -346,7 +339,6 @@ class WordProcessor(TextProcessor):
                 symbols.append(" ")
 
         parts = "".join(symbols).split()
-
         tokens = []
         for part in parts:
             if part == eow:
@@ -355,10 +347,8 @@ class WordProcessor(TextProcessor):
                 tokens.append(eow)
             else:
                 tokens.append(part)
-
         if not tokens or all(token == eow for token in tokens):
             return None
-
         return tuple(tokens)
 
     def _put(self, element: str) -> None:
@@ -400,10 +390,8 @@ class WordProcessor(TextProcessor):
             return None
 
         eow = self._end_of_word_token
-
         sentences = []
         current_words = []
-
         for token in decoded_corpus:
             if token == eow:
                 if current_words:
@@ -425,10 +413,8 @@ class WordProcessor(TextProcessor):
             result_parts.append(sentence)
 
         text = ". ".join(result_parts)
-
         if not text.endswith("."):
             text += "."
-
         return text
 
 class NGramLanguageModel:
@@ -507,13 +493,10 @@ class NGramLanguageModel:
             return False
 
         n_grams = self._extract_n_grams(self._encoded_corpus)
-
         if not n_grams:
             return False
-
         n_gram_counts = {}
         sum_in_context = {}
-
         for n_gram in n_grams:
             n_gram_counts[n_gram] = n_gram_counts.get(n_gram, 0) + 1
             sum_in_context[n_gram[:-1]] = sum_in_context.get(n_gram[:-1], 0) + 1
@@ -522,7 +505,6 @@ class NGramLanguageModel:
 
         for n_gram, freq in n_gram_counts.items():
             self._n_gram_frequencies[n_gram] = freq / sum_in_context[n_gram[:-1]]
-
         return True
 
     def generate_next_token(self, sequence: tuple[int, ...]) -> dict | None:
@@ -542,26 +524,20 @@ class NGramLanguageModel:
             and sequence
             and all(
                 isinstance(token_id, int)
-                for token_id in sequence
-                )
+                for token_id in sequence)
             ):
             return None
 
         if not self._n_gram_frequencies:
             return None
-
         n_gram_size = self.get_n_gram_size()
-
         if not isinstance(n_gram_size, int) or n_gram_size < 2:
             return None
 
         context_len = n_gram_size - 1
-
         if len(sequence) < context_len:
             return None
-
         context = sequence[-context_len:]
-
         result = {}
         for n_gram, prob in self._n_gram_frequencies.items():
             if n_gram[:-1] == context:
@@ -590,14 +566,12 @@ class NGramLanguageModel:
             and encoded_corpus
             and all(
                 isinstance(token_id, int)
-                for token_id in encoded_corpus
-                )
+                for token_id in encoded_corpus)
             ):
             return None
 
         if not isinstance(n_gram_size, int) or n_gram_size < 1:
             return None
-
         if len(encoded_corpus) < n_gram_size:
             return None
 
@@ -651,7 +625,6 @@ class GreedyTextGenerator:
 
         if encoded_seq is None:
             return None
-
         n_gram_size = self._model.get_n_gram_size()
         context_size = n_gram_size - 1
 
@@ -659,17 +632,14 @@ class GreedyTextGenerator:
             return None
 
         encoded_seq_copy = list(encoded_seq)
-
         for _ in range(seq_len):
             candidates = self._model.generate_next_token(tuple(encoded_seq_copy))
             if not candidates:
                 break
-
             best_token = max(
                 candidates.items(),
                 key=lambda item: (item[1], item[0])
             )[0]
-
             encoded_seq_copy.append(best_token)
 
         return self._text_processor.decode(tuple(encoded_seq_copy))
@@ -719,13 +689,10 @@ class BeamSearcher:
             return None
 
         next_tokens = self._model.generate_next_token(sequence)
-
         if next_tokens is None:
             return None
-
         if not next_tokens:
             return []
-
         possible_tokens = sorted(
             next_tokens.items(),
             key=lambda item: (-item[1], -item[0])
@@ -793,7 +760,6 @@ class BeamSearcher:
         for token, prob in next_tokens:
             new_sequence = sequence + (token,)
             upd_candidates[new_sequence] = penalty - math.log(prob)
-
         del upd_candidates[sequence]
 
         return upd_candidates
@@ -863,7 +829,6 @@ class BeamSearchTextGenerator:
             language_model=language_model,
         )
 
-
     def run(self, prompt: str, seq_len: int) -> str | None:
         """
         Generate sequence based on NGram language model and prompt provided.
@@ -886,25 +851,19 @@ class BeamSearchTextGenerator:
             return None
 
         encoded = self._text_processor.encode(prompt)
-
         if not encoded:
             return None
-
         candidates = {encoded: 0.0}
-
         for _ in range(seq_len):
             candidates_copy = {}
 
             for sequence, prob in candidates.items():
                 next_tokens = self._get_next_token(sequence)
-
                 if next_tokens is None:
                     return None
-
                 if not next_tokens:
                     candidates_copy[sequence] = prob
                     continue
-
                 single = {sequence: prob}
 
                 upd_candidates = self.beam_searcher.continue_sequence(
@@ -912,7 +871,6 @@ class BeamSearchTextGenerator:
                     next_tokens,
                     single
                 )
-
                 if upd_candidates is None:
                     candidates_copy[sequence] = prob
                     continue
@@ -923,19 +881,15 @@ class BeamSearchTextGenerator:
                         or seq_prob < candidates_copy[seq]
                     ):
                         candidates_copy[seq] = seq_prob
-
             if not candidates_copy:
                 break
 
             pruned_candidates = (
                 self.beam_searcher.prune_sequence_candidates(
-                candidates_copy
-                )
+                candidates_copy)
             )
-
             if pruned_candidates is None:
                 return None
-
             candidates = pruned_candidates
 
         best_sequence = min(
@@ -1012,7 +966,6 @@ class NGramLanguageModelReader:
             return None
 
         eow_id = self._text_processor.get_id(self._eow_token)
-
         counts = {}
         context_counts = {}
 
@@ -1037,7 +990,6 @@ class NGramLanguageModelReader:
                         valid = False
                         break
                     encoded_tokens.append(eow_id)
-
             if not valid or len(encoded_tokens) != n_gram_size:
                 continue
 
@@ -1049,7 +1001,6 @@ class NGramLanguageModelReader:
             key: total / context_counts[key[:-1]]
             for key, total in counts.items()
         }
-
         model = NGramLanguageModel(None, n_gram_size)
         model.set_n_grams(encoded_frequencies)
 
@@ -1112,20 +1063,16 @@ class BackOffGenerator:
             return None
 
         encoded_prompt = self._text_processor.encode(prompt)
-
         if encoded_prompt is None:
             return None
 
         sequence = list(encoded_prompt)
         for _ in range(seq_len):
             candidates = self._get_next_token(tuple(sequence))
-
             if candidates is None:
                 return None
-
             if not candidates:
                 break
-
             best_token_id = max(
                candidates.items(),
                 key=lambda item: (item[1], item[0])
@@ -1155,7 +1102,6 @@ class BackOffGenerator:
         for n_gram_size in sorted(self._language_models, reverse=True):
             model = self._language_models[n_gram_size]
             candidates = model.generate_next_token(sequence_to_continue)
-
             if candidates:
                 return candidates
 
