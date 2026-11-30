@@ -3,6 +3,7 @@ Generation by NGrams starter
 """
 
 # pylint:disable=too-many-locals, unused-import, unused-variable
+
 from lab_3_generate_by_ngrams.main import (
     BackOffGenerator,
     BeamSearchTextGenerator,
