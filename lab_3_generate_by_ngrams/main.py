@@ -9,6 +9,7 @@ Beam-search and natural language generation evaluation
 import math
 import json
 
+
 class TextProcessor:
     """
     Handle text tokenization, encoding and decoding.
