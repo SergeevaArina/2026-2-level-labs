@@ -5,7 +5,8 @@ Beam-search and natural language generation evaluation
 """
 
 # pylint:disable=too-few-public-methods
-
+from math import log
+from json import load
 
 class TextProcessor:
     """
@@ -46,7 +47,7 @@ class TextProcessor:
         if not (isinstance(text, str) and text):
             return None
 
-        end_of_word_token = self.get_end_of_word_token()
+        end_of_word_token = self._end_of_word_token
 
         cleaned = "".join(
             sym for sym in text.lower()
@@ -278,7 +279,7 @@ class TextProcessor:
         ):
             return None
 
-        eow = self.get_end_of_word_token()
+        eow = self._end_of_word_token
 
         symbols = []
 
@@ -327,6 +328,37 @@ class WordProcessor(TextProcessor):
         In case of corrupt input arguments, None is returned.
         In case text does not contain any words, None is returned.
         """
+        if not (isinstance(text, str) and text):
+            return None
+
+        eow = self._end_of_word_token
+
+        symbols = []
+        for sym in text.lower():
+            if sym == "'":
+                continue
+            if sym in ".!?":
+                symbols.append(" " + eow + " ")
+            elif sym.isalpha() or sym.isspace():
+                symbols.append(sym)
+            else:
+                symbols.append(" ")
+
+        parts = "".join(symbols).split()
+
+        tokens = []
+        for part in parts:
+            if part == eow:
+                if tokens and tokens[-1] == eow:
+                    continue
+                tokens.append(eow)
+            else:
+                tokens.append(part)
+
+        if not tokens or all(token == eow for token in tokens):
+            return None
+
+        return tuple(tokens)
 
     def _put(self, element: str) -> None:
         """
@@ -337,6 +369,11 @@ class WordProcessor(TextProcessor):
 
         In case of corrupt input arguments, an element is not added to storage
         """
+        if not isinstance(element, str) or not element:
+            return
+
+        if element not in self._storage:
+            self._storage[element] = len(self._storage)
 
     def _postprocess_decoded_text(self, decoded_corpus: tuple[str, ...]) -> str | None:
         """
@@ -354,7 +391,44 @@ class WordProcessor(TextProcessor):
         In case of corrupt input arguments, None is returned.
         In case decoded corpus does not contain any words, None is returned.
         """
+        if not (
+            isinstance(decoded_corpus, tuple)
+            and decoded_corpus
+            and all(isinstance(token, str) for token in decoded_corpus)
+        ):
+            return None
 
+        eow = self._end_of_word_token
+
+        sentences = []
+        current_words = []
+
+        for token in decoded_corpus:
+            if token == eow:
+                if current_words:
+                    sentences.append(current_words)
+                    current_words = []
+            else:
+                current_words.append(token)
+
+        if current_words:
+            sentences.append(current_words)
+
+        if not sentences:
+            return None
+
+        result_parts = []
+        for words in sentences:
+            sentence = " ".join(words)
+            sentence = sentence[0].upper() + sentence[1:]
+            result_parts.append(sentence)
+
+        text = ". ".join(result_parts)
+
+        if not text.endswith("."):
+            text += "."
+
+        return text
 
 class NGramLanguageModel:
     """
@@ -488,9 +562,9 @@ class NGramLanguageModel:
         context = sequence[-context_len:]
 
         result = {}
-        for n_gram, freq in self._n_gram_frequencies.items():
+        for n_gram, prob in self._n_gram_frequencies.items():
             if n_gram[:-1] == context:
-                result[n_gram[-1]] = freq
+                result[n_gram[-1]] = prob
 
         return result
 
@@ -548,6 +622,8 @@ class GreedyTextGenerator:
             language_model (NGramLanguageModel): A language model to use for text generation
             text_processor (TextProcessor): A TextProcessor instance to handle text processing
         """
+        self._model = language_model
+        self._text_processor = text_processor
 
     def run(self, prompt: str, seq_len: int) -> str | None:
         """
@@ -563,7 +639,39 @@ class GreedyTextGenerator:
         In case of corrupt input arguments or methods used return None,
         None is returned
         """
+        if not (
+            isinstance(prompt, str) and prompt
+            and isinstance(seq_len, int)
+            and seq_len > 0
+        ):
+            return None
 
+        encoded_seq = self._text_processor.encode(prompt)
+
+        if encoded_seq is None:
+            return None
+
+        n_gram_size = self._model.get_n_gram_size()
+        context_size = n_gram_size - 1
+
+        if len(encoded_seq) < context_size:
+            return None
+
+        encoded_seq_copy = list(encoded_seq)
+
+        for _ in range(seq_len):
+            candidates = self._model.generate_next_token(tuple(encoded_seq_copy))
+            if not candidates:
+                break
+
+            best_token = max(
+                candidates.items(),
+                key=lambda item: (item[1], item[0])
+            )[0]
+
+            encoded_seq_copy.append(best_token)
+
+        return self._text_processor.decode(tuple(encoded_seq_copy))
 
 class BeamSearcher:
     """
@@ -582,6 +690,8 @@ class BeamSearcher:
             beam_width (int): Number of candidates to consider at each step
             language_model (NGramLanguageModel): A language model to use for next token prediction
         """
+        self._beam_width = beam_width
+        self._model = language_model
 
     def get_next_token(self, sequence: tuple[int, ...]) -> list[tuple[int, float]] | None:
         """
@@ -600,6 +710,27 @@ class BeamSearcher:
 
         In case of corrupt input arguments or methods used return None.
         """
+        if not (
+            isinstance(sequence, tuple)
+            and sequence
+            and all(isinstance(sym, int) for sym in sequence)
+        ):
+            return None
+
+        next_tokens = self._model.generate_next_token(sequence)
+
+        if next_tokens is None:
+            return None
+
+        if not next_tokens:
+            return []
+
+        possible_tokens = sorted(
+            next_tokens.items(),
+            key=lambda item: (-item[1], -item[0])
+        )
+
+        return possible_tokens[:self._beam_width]
 
     def continue_sequence(
         self,
@@ -623,6 +754,48 @@ class BeamSearcher:
 
         In case of corrupt input arguments or unexpected behaviour of methods used return None.
         """
+        if not (
+            isinstance(sequence, tuple) and sequence
+            and all(
+                isinstance(sym, int) for sym in sequence
+            )
+            and isinstance(next_tokens, list) and next_tokens
+            and all(
+                isinstance(t, tuple) and len(t) == 2 for t in next_tokens
+            )
+            and isinstance(sequence_candidates, dict) and sequence_candidates
+        ):
+            return None
+
+        if len(next_tokens) > self._beam_width:
+                    return None
+
+        for i, j in next_tokens:
+            if not(isinstance(i, int) and isinstance(j, float)):
+                return None
+
+        if sequence not in sequence_candidates:
+            return None
+
+        for key, value in sequence_candidates.items():
+            if not (
+                isinstance(key, tuple)
+                and all(isinstance(t, int) for t in key)
+                and isinstance(value, float)
+                and value >= 0
+            ):
+                return None
+
+        penalty = sequence_candidates[sequence]
+        upd_candidates = dict(sequence_candidates)
+
+        for token, prob in next_tokens:
+            new_sequence = sequence + (token,)
+            upd_candidates[new_sequence] = penalty - log(prob)
+
+        del upd_candidates[sequence]
+
+        return upd_candidates
 
     def prune_sequence_candidates(
         self, sequence_candidates: dict[tuple[int, ...], float]
@@ -638,7 +811,26 @@ class BeamSearcher:
 
         In case of corrupt input arguments return None.
         """
+        if not(
+            isinstance(sequence_candidates, dict) and sequence_candidates
+        ):
+            return None
 
+        for key, value in sequence_candidates.items():
+            if not (
+                isinstance(key, tuple)
+                and all(isinstance(t, int) for t in key)
+                and isinstance(value, float)
+                and value >= 0
+            ):
+                return None
+
+        sorted_candidates = sorted(
+            sequence_candidates.items(),
+            key=lambda item: (item[1], item[0])
+        )
+
+        return dict(sorted_candidates[:self._beam_width])
 
 class BeamSearchTextGenerator:
     """
@@ -662,6 +854,14 @@ class BeamSearchTextGenerator:
             text_processor (TextProcessor): A TextProcessor instance to handle text processing
             beam_width (int): Beam width parameter for generation
         """
+        self._language_model = language_model
+        self._text_processor = text_processor
+        self._beam_width = beam_width
+        self.beam_searcher = BeamSearcher(
+            beam_width=beam_width,
+            language_model=language_model,
+        )
+
 
     def run(self, prompt: str, seq_len: int) -> str | None:
         """
@@ -677,6 +877,72 @@ class BeamSearchTextGenerator:
         In case of corrupt input arguments or methods used return None,
         None is returned
         """
+        if not (
+            isinstance(prompt, str) and prompt
+            and isinstance(seq_len, int)
+            and seq_len > 0
+        ):
+            return None
+
+        encoded = self._text_processor.encode(prompt)
+
+        if not encoded:
+            return None
+
+        candidates = {encoded: 0.0}
+
+        for _ in range(seq_len):
+            candidates_copy = {}
+
+            for sequence, prob in candidates.items():
+                next_tokens = self._get_next_token(sequence)
+
+                if next_tokens is None:
+                    return None
+
+                if not next_tokens:
+                    candidates_copy[sequence] = prob
+                    continue
+
+                single = {sequence: prob}
+
+                upd_candidates = self.beam_searcher.continue_sequence(
+                    sequence,
+                    next_tokens,
+                    single
+                )
+
+                if upd_candidates is None:
+                    candidates_copy[sequence] = prob
+                    continue
+
+                for seq, seq_prob in upd_candidates.items():
+                    if (
+                        seq not in candidates_copy
+                        or seq_prob < candidates_copy[seq]
+                    ):
+                        candidates_copy[seq] = seq_prob
+
+            if not candidates_copy:
+                break
+
+            pruned_candidates = (
+                self.beam_searcher.prune_sequence_candidates(
+                candidates_copy
+                )
+            )
+
+            if pruned_candidates is None:
+                return None
+
+            candidates = pruned_candidates
+
+        best_sequence = min(
+            candidates,
+            key=lambda sequence: candidates[sequence]
+        )
+
+        return self._text_processor.decode(best_sequence)
 
     def _get_next_token(
         self, sequence_to_continue: tuple[int, ...]
@@ -693,7 +959,7 @@ class BeamSearchTextGenerator:
 
         In case of corrupt input arguments return None.
         """
-
+        return self.beam_searcher.get_next_token(sequence_to_continue)
 
 class NGramLanguageModelReader:
     """
@@ -713,6 +979,13 @@ class NGramLanguageModelReader:
             json_path (str): Local path to assets file
             eow_token (str): Special token for text processor
         """
+        self._json_path = json_path
+        self._eow_token = eow_token
+
+        with open(self._json_path, encoding="utf-8") as json_file:
+            self._content = load(json_file)
+        self._text_processor = TextProcessor(eow_token)
+        self._text_processor.fill_from_ngrams(self._content)
 
     def load(self, n_gram_size: int) -> NGramLanguageModel | None:
         """
@@ -730,6 +1003,56 @@ class NGramLanguageModelReader:
         In case of corrupt input arguments or unexpected behaviour of methods used,
         None is returned.
         """
+        if not (isinstance(n_gram_size, int) and n_gram_size >= 2):
+            return None
+
+        freq = self._content.get("freq")
+        if not (isinstance(freq, dict) and freq):
+            return None
+
+        eow_id = self._text_processor.get_id(self._eow_token)
+
+        counts = {}
+        context_counts = {}
+
+        for ngram, count in freq.items():
+            if not isinstance(ngram, str) or not ngram:
+                continue
+            if not isinstance(count, (int, float)):
+                continue
+
+            encoded_tokens = []
+            valid = True
+
+            for sym in ngram.lower():
+                if sym.isalpha():
+                    sym_id = self._text_processor.get_id(sym)
+                    if sym_id is None:
+                        valid = False
+                        break
+                    encoded_tokens.append(sym_id)
+                elif sym.isspace():
+                    if eow_id is None:
+                        valid = False
+                        break
+                    encoded_tokens.append(eow_id)
+
+            if not valid or len(encoded_tokens) != n_gram_size:
+                continue
+
+            key = tuple(encoded_tokens)
+            counts[key] = counts.get(key, 0) + count
+            context_counts[key[:-1]] = context_counts.get(key[:-1], 0) + count
+
+        encoded_frequencies = {
+            key: total / context_counts[key[:-1]]
+            for key, total in counts.items()
+        }
+
+        model = NGramLanguageModel(None, n_gram_size)
+        model.set_n_grams(encoded_frequencies)
+
+        return model
 
     def get_text_processor(self) -> TextProcessor:  # type: ignore[empty-body]
         """
@@ -738,6 +1061,7 @@ class NGramLanguageModelReader:
         Returns:
             TextProcessor: processor created for the current JSON file.
         """
+        return self._text_processor
 
 
 class BackOffGenerator:
@@ -760,6 +1084,11 @@ class BackOffGenerator:
                 Language models to use for text generation
             text_processor (TextProcessor): A TextProcessor instance to handle text processing
         """
+        self._language_models = {
+            language_model.get_n_gram_size(): language_model
+            for language_model in language_models
+        }
+        self._text_processor = text_processor
 
     def run(self, prompt: str, seq_len: int) -> str | None:
         """
@@ -775,6 +1104,34 @@ class BackOffGenerator:
         In case of corrupt input arguments or methods used return None,
         None is returned
         """
+        if not (
+            isinstance(prompt, str) and prompt
+            and isinstance(seq_len, int) and seq_len > 0
+        ):
+            return None
+
+        encoded_prompt = self._text_processor.encode(prompt)
+
+        if encoded_prompt is None:
+            return None
+
+        sequence = list(encoded_prompt)
+        for _ in range(seq_len):
+            candidates = self._get_next_token(tuple(sequence))
+
+            if candidates is None:
+                return None
+
+            if not candidates:
+                break
+
+            best_token_id = max(
+               candidates.items(),
+                key=lambda item: (item[1], item[0])
+            )[0]
+            sequence.append(best_token_id)
+
+        return self._text_processor.decode(tuple(sequence))
 
     def _get_next_token(self, sequence_to_continue: tuple[int, ...]) -> dict[int, float] | None:
         """
@@ -788,3 +1145,17 @@ class BackOffGenerator:
 
         In case of corrupt input arguments return None.
         """
+        if not (
+            isinstance(sequence_to_continue, tuple)
+            and sequence_to_continue
+        ):
+            return None
+
+        for n_gram_size in sorted(self._language_models, reverse=True):
+            model = self._language_models[n_gram_size]
+            candidates = model.generate_next_token(sequence_to_continue)
+
+            if candidates:
+                return candidates
+
+        return None
