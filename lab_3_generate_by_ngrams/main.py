@@ -211,18 +211,14 @@ class TextProcessor:
         """
         if not (isinstance(content, dict) and content):
             return
-
         freq = content.get('freq')
-
         if not isinstance(freq, dict) or not freq:
             return
-
         for ngram in list(freq.keys()):
             for sym in ngram:
                 if (
                     sym.isalpha()
-                    and sym.lower() not in self._storage
-                ):
+                    and sym.lower() not in self._storage):
                     self._put(sym.lower())
 
     def _decode(self, corpus: tuple[int, ...]) -> tuple[str, ...] | None:
@@ -246,13 +242,10 @@ class TextProcessor:
             return None
 
         decoded_text = []
-
         for token_id in corpus:
             token = self.get_token(token_id)
-
             if token is None:
                 return None
-
             decoded_text.append(token)
 
         return tuple(decoded_text)
@@ -280,9 +273,7 @@ class TextProcessor:
             return None
 
         eow = self._end_of_word_token
-
         symbols = []
-
         for sym in decoded_corpus:
             if sym == eow:
                 symbols.append(" ")
@@ -295,7 +286,6 @@ class TextProcessor:
         text = text[0].upper() + text[1:]
         if not text.endswith("."):
             text += "."
-
         return text
 
 class WordProcessor(TextProcessor):
