@@ -215,7 +215,7 @@ class TextProcessor:
         freq = content.get('freq')
 
         if not isinstance(freq, dict) or not freq:
-            return None
+            return
 
         for ngram in list(freq.keys()):
             for sym in ngram:

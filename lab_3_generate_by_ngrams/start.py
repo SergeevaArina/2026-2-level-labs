@@ -14,6 +14,7 @@ from lab_3_generate_by_ngrams.main import (
     WordProcessor,
 )
 
+
 def main() -> None:
     """
     Launches an implementation.
