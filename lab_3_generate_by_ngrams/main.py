@@ -5,8 +5,8 @@ Beam-search and natural language generation evaluation
 """
 
 # pylint:disable=too-few-public-methods
-from math import log
-from json import load
+import math
+import json
 
 class TextProcessor:
     """
@@ -162,7 +162,7 @@ class TextProcessor:
         an element is not added to storage
         """
         if not isinstance(element, str) or len(element) != 1:
-            return None
+            return
 
         if element not in self._storage:
             self._storage[element] = len(self._storage)
@@ -210,7 +210,7 @@ class TextProcessor:
             content (dict): ngrams from external JSON
         """
         if not (isinstance(content, dict) and content):
-            return None
+            return
 
         freq = content.get('freq')
 
@@ -476,7 +476,7 @@ class NGramLanguageModel:
                 for key, value in frequencies.items()
                 )
             ):
-            return None
+            return
 
         self._n_gram_frequencies = frequencies
 
@@ -791,7 +791,7 @@ class BeamSearcher:
 
         for token, prob in next_tokens:
             new_sequence = sequence + (token,)
-            upd_candidates[new_sequence] = penalty - log(prob)
+            upd_candidates[new_sequence] = penalty - math.log(prob)
 
         del upd_candidates[sequence]
 
@@ -983,7 +983,7 @@ class NGramLanguageModelReader:
         self._eow_token = eow_token
 
         with open(self._json_path, encoding="utf-8") as json_file:
-            self._content = load(json_file)
+            self._content = json.load(json_file)
         self._text_processor = TextProcessor(eow_token)
         self._text_processor.fill_from_ngrams(self._content)
 
