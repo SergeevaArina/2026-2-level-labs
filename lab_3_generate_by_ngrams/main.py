@@ -186,7 +186,7 @@ class TextProcessor:
         if not (
             isinstance(encoded_corpus, tuple)
             and encoded_corpus
-            and all(isinstance(id, int) for id in encoded_corpus)
+            and all(isinstance(token_id, int) for token_id in encoded_corpus)
         ):
             return None
 
@@ -241,14 +241,14 @@ class TextProcessor:
         if not (
             isinstance(corpus, tuple)
             and corpus
-            and all(isinstance(id, int) for id in corpus)
+            and all(isinstance(token_id, int) for token_id in corpus)
         ):
             return None
 
         decoded_text = []
 
-        for id in corpus:
-            token = self.get_token(id)
+        for token_id in corpus:
+            token = self.get_token(token_id)
 
             if token is None:
                 return None
@@ -496,8 +496,8 @@ class NGramLanguageModel:
             isinstance(self._encoded_corpus, tuple)
             and self._encoded_corpus
             and all(
-                isinstance(id, int)
-                for id in self._encoded_corpus
+                isinstance(token_id, int)
+                for token_id in self._encoded_corpus
                 )
             ):
             return False
@@ -540,8 +540,8 @@ class NGramLanguageModel:
             isinstance(sequence, tuple)
             and sequence
             and all(
-                isinstance(id, int)
-                for id in sequence
+                isinstance(token_id, int)
+                for token_id in sequence
                 )
             ):
             return None
@@ -588,8 +588,8 @@ class NGramLanguageModel:
             isinstance(encoded_corpus, tuple)
             and encoded_corpus
             and all(
-                isinstance(id, int)
-                for id in encoded_corpus
+                isinstance(token_id, int)
+                for token_id in encoded_corpus
                 )
             ):
             return None
@@ -768,7 +768,7 @@ class BeamSearcher:
             return None
 
         if len(next_tokens) > self._beam_width:
-                    return None
+            return None
 
         for i, j in next_tokens:
             if not(isinstance(i, int) and isinstance(j, float)):

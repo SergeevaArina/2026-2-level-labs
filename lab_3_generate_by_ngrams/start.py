@@ -40,7 +40,7 @@ def main() -> None:
         f"Encoded text:\n{encoded_text[:200]}\n"
         f"Decoded text:\n{result[:200]}\n"
     )
-    print("_" * 140)
+
 
     model = NGramLanguageModel(
         encoded_corpus=encoded_text,
@@ -52,7 +52,6 @@ def main() -> None:
     else:
         print("Oh, no! You have problems")
 
-    print("_" * 140)
 
     greedy_generator = GreedyTextGenerator(model, text_processor)
     greedy_generated_text = greedy_generator.run(
@@ -63,7 +62,7 @@ def main() -> None:
         f"Generated text:\n"
         f"{greedy_generated_text}\n"
     )
-    print("_" * 140)
+
 
     greedy_generated_text = greedy_generator.run(
         prompt="Harry looked at",
@@ -72,7 +71,7 @@ def main() -> None:
         f"Generated text:\n"
         f"{greedy_generated_text}\n"
         )
-    print("_" * 140)
+
 
     beam_generator = BeamSearchTextGenerator(
         language_model=model,
@@ -86,7 +85,7 @@ def main() -> None:
         f"Beam generated text:\n"
         f"{beam_generated_text}\n"
     )
-    print("_" * 140)
+
 
     reader = NGramLanguageModelReader(
         json_path="./lab_3_generate_by_ngrams/assets/en_own.json",
