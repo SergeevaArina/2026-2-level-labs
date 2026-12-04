@@ -12,8 +12,8 @@ Summarize text using TextRank algorithm
 """
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
-from typing import Sequence
 import re
+from typing import Sequence
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -68,7 +68,7 @@ class Sentence:
             bool: True if both are Sentence instances with the same text and position,
               otherwise False.
         """
-        if not isinstance(other, str):
+        if not isinstance(other, Sentence):
             raise IncorrectArgumentError
 
         return self._text == other._text and self._position == other._position
@@ -179,10 +179,10 @@ class SentencePreprocessor:
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
         if not(
-            isinstance(stop_words, Sequence)
-            and all(isinstance(word, str) for word in stop_words)
-            and isinstance(punctuation, Sequence)
-            and all(isinstance(symbol, str) for symbol in punctuation)
+            isinstance(stop_words, (list, tuple))
+            and all(isinstance(word, str) and word for word in stop_words)
+            and isinstance(punctuation, (list, tuple))
+            and all(isinstance(symbol, str) and symbol for symbol in punctuation)
         ):
             raise IncorrectArgumentError
 
@@ -197,9 +197,9 @@ class SentencePreprocessor:
             str: String representation of the preprocessor.
         """
         return(
-            f"""SentencePreprocessor(
-                stop_words='{self._stop_words}',
-                punctuation='{self._punctuation}'"""
+            f"SentencePreprocessor("
+            f"stop_words={len(self._stop_words)}, "
+            f"punctuation={len(self._punctuation)})"
         )
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
@@ -230,9 +230,7 @@ class SentencePreprocessor:
         if not (
             isinstance(sentences, Sequence)
             and all(
-                len(sentence) == 2
-                and isinstance(sentence[0], str)
-                and isinstance(sentence[1], int)
+                isinstance(sentence, Sentence)
                 for sentence in sentences
             )
         ):
@@ -272,6 +270,14 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError
 
+        raw = re.split(r"(?<=[.!?…])\s+(?=[А-ЯЁA-Z])", text.strip())
+
+        return tuple(
+            Sentence(sentence, position)
+            for position, sentence in enumerate(
+                s for s in raw if s
+            )
+        )
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
