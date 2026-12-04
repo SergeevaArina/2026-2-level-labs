@@ -68,8 +68,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, str):
-            return False
-        #проверка позиции
+            raise IncorrectArgumentError
 
         return self._text == other._text and self._position == other._position
 
@@ -80,6 +79,7 @@ class Sentence:
         Returns:
             int: Hash value based on the text and position.
         """
+        return hash((self._text, self._position))
 
     def __str__(self) -> str:
         """
@@ -211,6 +211,9 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
         for punctuation in self._punctuation:
             cleaned_text = text.replace(punctuation, "")
 
@@ -223,6 +226,14 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
+        if not (
+            isinstance(sentences, Sequence)
+            and all(isinstance(sentence, Sequence) for sentence in sentences)
+        ):
+            raise IncorrectArgumentError
+
+        for sentence in sentences:
+            sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
 
     def _remove_stop_words(self, tokens: Sequence[str]) -> tuple[str, ...]:
         """
@@ -234,6 +245,13 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Sequence of tokens without stop words.
         """
+        if not (
+            isinstance(tokens, Sequence)
+            and all(isinstance(token, str) for token in tokens)
+        ):
+            raise IncorrectArgumentError
+
+        return tuple(token for token in tokens if token not in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -245,6 +263,13 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        for symbol in (".", "!", "?", "...", "?!", "!..", "?.."):
+            raw_sentences = text.replace(symbol, " ")
+
+        return tuple(raw_sentences.split("  "))
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -256,6 +281,10 @@ class SentencePreprocessor:
         Returns:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
+
+        return self._preprocess_sentences(self._split_by_sentence(text))
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
