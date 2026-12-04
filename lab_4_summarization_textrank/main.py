@@ -13,6 +13,7 @@ Summarize text using TextRank algorithm
 
 # pylint:disable=too-few-public-methods, unused-argument, super-init-not-called
 from typing import Sequence
+import re
 
 PreprocessedSentence = tuple[str, ...]
 EncodedSentence = tuple[int, ...]
@@ -228,7 +229,12 @@ class SentencePreprocessor:
         """
         if not (
             isinstance(sentences, Sequence)
-            and all(isinstance(sentence, Sequence) for sentence in sentences)
+            and all(
+                len(sentence) == 2
+                and isinstance(sentence[0], str)
+                and isinstance(sentence[1], int)
+                for sentence in sentences
+            )
         ):
             raise IncorrectArgumentError
 
@@ -266,10 +272,6 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError
 
-        for symbol in (".", "!", "?", "...", "?!", "!..", "?.."):
-            raw_sentences = text.replace(symbol, " ")
-
-        return tuple(raw_sentences.split("  "))
 
     def get_sentences(self, text: str) -> tuple[Sentence, ...]:
         """
@@ -296,7 +298,12 @@ class SentencePreprocessor:
         Returns:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
+        if not isinstance(text, str):
+            raise IncorrectArgumentError
 
+        sentences = self._split_by_sentence(text)
+        self._preprocess_sentences(sentences)
+        return sentences
 
 class SentenceEncoder:
     """
