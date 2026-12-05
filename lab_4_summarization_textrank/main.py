@@ -215,8 +215,9 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError
 
+        cleaned_text = text
         for punctuation in self._punctuation:
-            cleaned_text = text.replace(punctuation, "")
+            cleaned_text = cleaned_text.replace(punctuation, "")
 
         return tuple(cleaned_text.lower().split())
 
@@ -292,7 +293,9 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError
 
-        return self._preprocess_sentences(self._split_by_sentence(text))
+        sentences = self._split_by_sentence(text)
+        self._preprocess_sentences(sentences)
+        return sentences
 
     def preprocess_text(self, text: str) -> tuple[str, ...]:
         """
@@ -307,9 +310,8 @@ class SentencePreprocessor:
         if not isinstance(text, str):
             raise IncorrectArgumentError
 
-        sentences = self._split_by_sentence(text)
-        self._preprocess_sentences(sentences)
-        return sentences
+        sentenses = self._clean_and_tokenize(text)
+        return self._remove_stop_words(sentenses)
 
 class SentenceEncoder:
     """
