@@ -50,7 +50,7 @@ class Sentence:
             isinstance(text, str)
             and isinstance(position, int)
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         self._text = text
         self._position = position
@@ -69,7 +69,7 @@ class Sentence:
               otherwise False.
         """
         if not isinstance(other, Sentence):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         return self._text == other._text and self._position == other._position
 
@@ -138,9 +138,10 @@ class Sentence:
             isinstance(encoded_sentence, tuple)
             and all(
                 isinstance(symbol, int)
-                for symbol in encoded_sentence)
+                for symbol in encoded_sentence
+            )
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         self._encoded = encoded_sentence
 
@@ -157,7 +158,7 @@ class Sentence:
                 isinstance(token, str)
                 for token in preprocessed_sentence)
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         self._preprocessed = preprocessed_sentence
 
@@ -184,7 +185,7 @@ class SentencePreprocessor:
             and isinstance(punctuation, (list, tuple))
             and all(isinstance(symbol, str) and symbol for symbol in punctuation)
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         self._stop_words = stop_words
         self._punctuation = punctuation
@@ -213,7 +214,7 @@ class SentencePreprocessor:
             tuple[str, ...]: Clean lowercase tokens.
         """
         if not isinstance(text, str):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         cleaned_text = text
         for punctuation in self._punctuation:
@@ -235,7 +236,7 @@ class SentencePreprocessor:
                 for sentence in sentences
             )
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         for sentence in sentences:
             sentence.set_preprocessed(self.preprocess_text(sentence.get_text()))
@@ -254,7 +255,7 @@ class SentencePreprocessor:
             isinstance(tokens, Sequence)
             and all(isinstance(token, str) for token in tokens)
         ):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         return tuple(token for token in tokens if token not in self._stop_words)
 
@@ -269,7 +270,7 @@ class SentencePreprocessor:
             tuple[Sentence, ...]: Sequence of sentences extracted from the text.
         """
         if not isinstance(text, str):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         raw = re.split(r"(?<=[.!?…])\s+(?=[А-ЯЁA-Z])", text.strip())
 
@@ -291,7 +292,7 @@ class SentencePreprocessor:
             tuple[Sentence, ...]: Sequence of preprocessed sentences extracted from the text.
         """
         if not isinstance(text, str):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         sentences = self._split_by_sentence(text)
         self._preprocess_sentences(sentences)
@@ -308,7 +309,7 @@ class SentencePreprocessor:
             tuple[str, ...]: Clean lowercase tokens without stop words.
         """
         if not isinstance(text, str):
-            raise IncorrectArgumentError
+            raise IncorrectArgumentError("Invalid input value")
 
         sentenses = self._clean_and_tokenize(text)
         return self._remove_stop_words(sentenses)
@@ -327,6 +328,9 @@ class SentenceEncoder:
         """
         Initializes the sentence encoder.
         """
+        self._word2id = {}
+        self._id2word = {}
+        self.last = 999
 
     def __str__(self) -> str:
         """
@@ -335,6 +339,7 @@ class SentenceEncoder:
         Returns:
             str: String representation of the encoder.
         """
+        return f"SentenceEncoder(vocabulary_size={len(self._word2id)})"
 
     def _learn_indices(self, tokens: Sequence[str]) -> None:
         """
@@ -343,6 +348,17 @@ class SentenceEncoder:
         Args:
             tokens (Sequence[str]): Sequence of string tokens.
         """
+        if not(
+            isinstance(tokens, Sequence)
+            and all(isinstance(token, str) and token for token in tokens)
+        ):
+            raise IncorrectArgumentError("Invalid input value")
+
+        for token in tokens:
+            if token not in self._word2id:
+                self.last += 1
+                self._word2id[token] = self.last
+                self._id2word[self.last] = token
 
     def encode_sentences(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -351,7 +367,17 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
+        if not(
+            isinstance(sentences, Sequence)
+            and all(isinstance(sentence, Sentence) for sentence in sentences)
+        ):
+            raise IncorrectArgumentError("Invalid input value")
 
+        for sentence in sentences:
+            preprocessed = sentence.get_preprocessed()
+            self._learn_indices(preprocessed)
+            encoded = tuple(self._word2id[token] for token in preprocessed)
+            sentence.set_encoded(encoded)
 
 def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     """
