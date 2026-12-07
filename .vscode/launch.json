@@ -237,6 +237,26 @@
             "env": {
                 "PYTHONPATH": "${workspaceFolder}"
             }
-        }
+        },
+        {
+            "name": "[LISTING 21] Learn SOLID - examples",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/seminars/listing_21_solid_examples.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            },
+        },
+        {
+            "name": "[LISTING 22] Learn SOLID - practice",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/seminars/listing_21_solid_practice.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            },
+        },
     ]
 }
