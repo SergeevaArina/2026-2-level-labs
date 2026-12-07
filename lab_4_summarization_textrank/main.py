@@ -400,7 +400,7 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     if not(sequence and other_sequence):
         return 0.0
 
-    return float(
+    return (
         len(set(sequence) & set(other_sequence)) / len(set(sequence) | set(other_sequence))
     )
 
@@ -562,7 +562,7 @@ class TextGraph:
 
         ind1 = self._vertices.index(vertex1)
         ind2 = self._vertices.index(vertex2)
-        return self._matrix[ind1][ind2]
+        return float(self._matrix[ind1][ind2])
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
