@@ -54,8 +54,8 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed: PreprocessedSentence = ()
+        self._encoded: EncodedSentence = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -417,8 +417,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = []
-        self._matrix = []
+        self._vertices: list[Sentence] = []
+        self._matrix: list[list[float]] = []
 
     def __len__(self) -> int:
         """
@@ -447,8 +447,8 @@ class TextGraph:
             vertex2 (Sentence): Second vertex.
         """
         if not (
-            isinstance(vertex1, str)
-            and isinstance(vertex2, str)
+            isinstance(vertex1, Sentence)
+            and isinstance(vertex2, Sentence)
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -473,7 +473,7 @@ class TextGraph:
         Args:
             vertex (Sentence): Vertex to add to the graph.
         """
-        if not isinstance(vertex, str):
+        if not isinstance(vertex, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
         if vertex in self._vertices:
@@ -494,9 +494,9 @@ class TextGraph:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
         if not(
-            isinstance(sentences, list) or isinstance(sentences, tuple)
+            isinstance(sentences, Sequence)
             and sentences
-            and all(isinstance(sentence, str) for sentence in sentences)
+            and all(isinstance(sentence, Sentence) for sentence in sentences)
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -518,7 +518,7 @@ class TextGraph:
         Returns:
             int: Number of similar vertices.
         """
-        if not isinstance(vertex, str):
+        if not isinstance(vertex, Sentence):
             raise IncorrectArgumentError("Incorrect input value")
 
         if vertex not in self._vertices:
@@ -552,8 +552,8 @@ class TextGraph:
             float: Similarity score between the two vertices.
         """
         if not(
-            isinstance(vertex1, str)
-            and isinstance(vertex2, str)
+            isinstance(vertex1, Sentence)
+            and isinstance(vertex2, Sentence)
         ):
             raise IncorrectArgumentError("Incorrect input value")
 
@@ -741,11 +741,10 @@ class TextRankSummarizer(NaiveSummarizer):
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
         if not(
-            isinstance(vertex, str)
-            and isinstance(incidental_vertices, list)
-            or isinstance(incidental_vertices, tuple)
+            isinstance(vertex, Sentence)
+            and isinstance(incidental_vertices, Sequence)
             and all(
-                isinstance(incidental_vertex, str)
+                isinstance(incidental_vertex, Sentence)
                 for incidental_vertex in incidental_vertices)
         ):
             raise IncorrectArgumentError
@@ -754,7 +753,7 @@ class TextRankSummarizer(NaiveSummarizer):
             isinstance(current_scores, dict)
             and current_scores
             and all(
-                isinstance(key, str)
+                isinstance(key, Sentence)
                 and isinstance(value, float)
                 for key, value in current_scores.items())
         ):
