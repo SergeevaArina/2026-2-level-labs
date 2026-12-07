@@ -54,8 +54,9 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed = ()
-        self._encoded = ()
+        self._text = text
+        self._preprocessed: PreprocessedSentence = ()
+        self._encoded: EncodedSentence = ()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -400,7 +401,9 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     if not(sequence and other_sequence):
         return 0.0
 
-    return float(len(set(sequence) & set(other_sequence)) / len(set(sequence) | set(other_sequence)))
+    return float(
+        len(set(sequence) & set(other_sequence)) / len(set(sequence) | set(other_sequence))
+    )
 
 class TextGraph:
     """
@@ -415,8 +418,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices = []
-        self._matrix = []
+        self._vertices: list[Sentence] = []
+        self._matrix: list[list[float]] = []
 
     def __len__(self) -> int:
         """
@@ -460,9 +463,9 @@ class TextGraph:
 
         ind1 = self._vertices.index(vertex1)
         ind2 = self._vertices.index(vertex2)
-        JSI = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
-        self._matrix[ind1][ind2] = JSI
-        self._matrix[ind2][ind1] = JSI
+        jsi = calculate_similarity(vertex1.get_encoded(), vertex2.get_encoded())
+        self._matrix[ind1][ind2] = jsi
+        self._matrix[ind2][ind1] = jsi
 
     def _add_vertex(self, vertex: Sentence) -> None:
         """
@@ -501,10 +504,10 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(sentences)):
-            for j in range(i + 1, len(sentences)):
-                if sentences[i] != sentences[j]:
-                    self._add_edge(sentences[i], sentences[j])
+        for i, sentence1 in enumerate(sentences):
+            for sentence2 in sentences[i + 1:]:
+                if sentence1 != sentence2:
+                    self._add_edge(sentence1, sentence2)
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -525,8 +528,8 @@ class TextGraph:
         vertex_i = self._vertices.index(vertex)
 
         return sum(
-            ind != vertex_i and JSI > 0.0
-            for ind, JSI in enumerate(self._matrix[vertex_i])
+            ind != vertex_i and jsi > 0.0
+            for ind, jsi in enumerate(self._matrix[vertex_i])
         )
 
     def get_vertices(self) -> tuple[Sentence, ...]:
