@@ -54,7 +54,6 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._text = text
         self._preprocessed: PreprocessedSentence = ()
         self._encoded: EncodedSentence = ()
 
