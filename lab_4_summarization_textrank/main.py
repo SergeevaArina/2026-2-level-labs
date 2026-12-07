@@ -54,8 +54,8 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed: PreprocessedSentence = ()
-        self._encoded: EncodedSentence = ()
+        self._preprocessed = tuple()
+        self._encoded = tuple()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -135,7 +135,7 @@ class Sentence:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
         if not(
-            isinstance(encoded_sentence, tuple)
+            isinstance(encoded_sentence, EncodedSentence)
             and all(
                 isinstance(symbol, int)
                 for symbol in encoded_sentence
@@ -153,7 +153,7 @@ class Sentence:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
         if not(
-            isinstance(preprocessed_sentence, tuple)
+            isinstance(preprocessed_sentence, PreprocessedSentence)
             and all(
                 isinstance(token, str)
                 for token in preprocessed_sentence)
@@ -180,9 +180,9 @@ class SentencePreprocessor:
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
         if not(
-            isinstance(stop_words, (list, tuple))
+            isinstance(stop_words, Sequence)
             and all(isinstance(word, str) for word in stop_words)
-            and isinstance(punctuation, (list, tuple))
+            and isinstance(punctuation, Sequence)
             and all(isinstance(symbol, str) for symbol in punctuation)
         ):
             raise IncorrectArgumentError("Incorrect input value")
@@ -417,8 +417,8 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
-        self._vertices: list[Sentence] = []
-        self._matrix: list[list[float]] = []
+        self._vertices = []
+        self._matrix = []
 
     def __len__(self) -> int:
         """
