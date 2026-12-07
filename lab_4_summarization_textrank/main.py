@@ -135,7 +135,7 @@ class Sentence:
             encoded_sentence (EncodedSentence): Encoded sequence of integers.
         """
         if not(
-            isinstance(encoded_sentence, EncodedSentence)
+            isinstance(encoded_sentence, tuple)
             and all(
                 isinstance(symbol, int)
                 for symbol in encoded_sentence
@@ -153,7 +153,7 @@ class Sentence:
             preprocessed_sentence (PreprocessedSentence): Preprocessed sequence of tokens.
         """
         if not(
-            isinstance(preprocessed_sentence, PreprocessedSentence)
+            isinstance(preprocessed_sentence, tuple)
             and all(
                 isinstance(token, str)
                 for token in preprocessed_sentence)
@@ -400,9 +400,9 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     if not(sequence and other_sequence):
         return 0.0
 
-    return float(
-        len(set(sequence) & set(other_sequence)) / len(set(sequence) | set(other_sequence))
-    )
+    intersection = len(set(sequence) & set(other_sequence))
+    union = len(set(sequence) | set(other_sequence))
+    return intersection / union
 
 class TextGraph:
     """

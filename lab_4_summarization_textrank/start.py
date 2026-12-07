@@ -34,7 +34,7 @@ def main() -> None:
     sentences = preprocessor.get_sentences(text)
     encoder.encode_sentences(sentences)
 
-    print(f"Sentence preprocession and encoding:\n")
+    print("Sentence preprocession and encoding:\n")
     for sentence in sentences[:10]:
         print(f"Encoded sentance: {sentence.get_encoded()}")
 
@@ -47,11 +47,11 @@ def main() -> None:
 
     naive_summarizer = NaiveSummarizer(graph)
     summary = naive_summarizer.summarize(n_sentences)
-    print(f"Text summarized with NaiveSummarizer:\n")
+    print("Text summarized with NaiveSummarizer:\n")
     print(summary)
 
     print()
-    print(f"Text summarized with TextRankSummarizer:\n")
+    print("Text summarized with TextRankSummarizer:\n")
 
     textrank_summarizer = TextRankSummarizer(graph)
     textrank_summarizer.train()
